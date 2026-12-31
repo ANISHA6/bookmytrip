@@ -1,48 +1,55 @@
 
 import { useState } from "react";
-
-import {
-  Airplane01Icon,
-  Location01Icon,
-  UserGroupIcon,
-} from "hugeicons-react";
+import { Button, Layout, Typography } from "antd";
 
 import FlightSearchForm from "./components/flight/FlightSearchForm";
 import FlightResults from "./components/flight/FlightResults";
 import BookingSummary from "./components/flight/BookingSummary";
 import BookingConfirmation from "./components/flight/BookingConfirmation";
 
-import {
-  useAppDispatch,
-  useAppSelector,
-} from "./hooks/reduxHooks";
+import { useAppDispatch, useAppSelector } from "./hooks/reduxHooks";
 
 import {
-  selectFlight,
-  clearSelectedFlight,
   clearFlightSearch,
+  clearSelectedFlight,
+  selectFlight,
 } from "./features/flight/flightSlice";
 
+import { addBooking } from "./features/booking/bookingSlice";
+
 import type { Flight } from "./features/flight/flightTypes";
+import MyBookings from "./features/booking/MyBookings";
 
-type BookingStep = "search" | "summary" | "confirmation";
+type BookingStep =
+  | "search"
+  | "summary"
+  | "confirmation"
+  | "bookings";
 
-function App() {
+const { Header, Content } = Layout;
+
+const App = () => {
   const dispatch = useAppDispatch();
 
   const [bookingStep, setBookingStep] =
     useState<BookingStep>("search");
 
-  const {
-    searchedFlights,
-    selectedFlight,
-    passengers,
-    departureDate,
-    hasSearched,
-  } = useAppSelector((state) => state.flight);
+  const [lastBookingId, setLastBookingId] = useState("");
 
-  const selectedDestination = useAppSelector(
-    (state) => state.destination.selectedDestination
+  const selectedFlight = useAppSelector(
+    (state) => state.flight.selectedFlight
+  );
+
+  const departureDate = useAppSelector(
+    (state) => state.flight.departureDate
+  );
+
+  const passengers = useAppSelector(
+    (state) => state.flight.passengers
+  );
+
+  const hasSearched = useAppSelector(
+    (state) => state.flight.hasSearched
   );
 
   const handleSelectFlight = (flight: Flight) => {
@@ -56,99 +63,131 @@ function App() {
   };
 
   const handleConfirmBooking = () => {
+    if (!selectedFlight || !departureDate) {
+      return;
+    }
+
+    const bookingId = `BMT-${Date.now()}`;
+
+    const newBooking = {
+      id: bookingId,
+      flight: selectedFlight,
+      departureDate,
+      passengers,
+      totalAmount: selectedFlight.price * passengers,
+      status: "confirmed" as const,
+      createdAt: new Date().toISOString(),
+    };
+
+    dispatch(addBooking(newBooking));
+
+    setLastBookingId(bookingId);
     setBookingStep("confirmation");
   };
 
   const handleBackHome = () => {
     dispatch(clearFlightSearch());
+    setLastBookingId("");
     setBookingStep("search");
   };
 
+  const handleViewBookings = () => {
+    setBookingStep("bookings");
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50">
-
-      {/* Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4 md:px-10">
-
-        <div className="flex items-center gap-2">
-
-          <div className="rounded-lg bg-blue-600 p-2 text-white">
-            <Airplane01Icon size={24} />
-          </div>
-
-          <h1 className="text-xl font-bold text-slate-900">
-            BookMyTrip
-          </h1>
-
-        </div>
-
-        <nav className="hidden items-center gap-8 md:flex">
-
-          <button
-            type="button"
-            onClick={handleBackHome}
-            className="font-semibold text-blue-600"
-          >
-            Flights
-          </button>
-
-          <span className="text-slate-500">
-            Hotels
-          </span>
-
-          <span className="text-slate-500">
-            My Bookings
-          </span>
-
-        </nav>
-
+    <Layout className="min-h-screen bg-gray-50">
+      <Header className="flex items-center justify-between bg-white px-5 shadow-sm md:px-12">
         <button
           type="button"
-          className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+          onClick={handleBackHome}
+          className="text-xl font-bold text-blue-600"
         >
-          Sign In
+          BookMyTrip
         </button>
 
-      </header>
+        <div className="flex items-center gap-3">
+          <Button
+            type={bookingStep === "search" ? "primary" : "default"}
+            onClick={handleBackHome}
+          >
+            Flights
+          </Button>
 
-      <main className="mx-auto max-w-6xl px-6 py-12">
+          <Button
+            type={bookingStep === "bookings" ? "primary" : "default"}
+            onClick={handleViewBookings}
+          >
+            My Bookings
+          </Button>
+        </div>
+      </Header>
 
-        {/* Hero Section */}
+      <Content>
         {bookingStep === "search" && (
-          <section className="mb-10 text-center">
+          <main>
+            <section className="bg-gradient-to-r from-blue-700 to-indigo-700 px-5 py-14 text-white md:px-12">
+              <div className="mx-auto max-w-5xl">
+                <Typography.Title
+                  level={1}
+                  className="!mb-3 !text-white"
+                >
+                  Explore the world with BookMyTrip
+                </Typography.Title>
 
-            <span className="mb-4 inline-block rounded-full bg-blue-100 px-4 py-2 text-sm font-medium text-blue-700">
-              Your Journey Starts Here
-            </span>
+                <Typography.Paragraph className="!text-blue-100">
+                  Search flights, compare fares and manage your
+                  bookings in one place.
+                </Typography.Paragraph>
+              </div>
+            </section>
 
-            <h2 className="mb-4 text-4xl font-bold text-slate-900 md:text-5xl">
-              Explore the World,
-              <span className="text-blue-600">
-                {" "}Your Way.
-              </span>
-            </h2>
+            <div className="mx-auto max-w-5xl px-4 py-8">
+              <FlightSearchForm />
 
-            <p className="mx-auto max-w-2xl text-slate-500">
-              Discover destinations, compare flights,
-              and plan your next adventure with BookMyTrip.
-            </p>
+              {hasSearched && (
+                <div className="mt-10">
+                  <FlightResults
+                    onSelectFlight={handleSelectFlight}
+                  />
+                </div>
+              )}
 
-          </section>
+              {!hasSearched && (
+                <div className="mt-12 grid gap-5 md:grid-cols-3">
+                  <div className="rounded-xl bg-white p-6 shadow-sm">
+                    <Typography.Title level={4}>
+                      Search Flights
+                    </Typography.Title>
+                    <Typography.Paragraph type="secondary">
+                      Find flights between your selected
+                      destinations.
+                    </Typography.Paragraph>
+                  </div>
+
+                  <div className="rounded-xl bg-white p-6 shadow-sm">
+                    <Typography.Title level={4}>
+                      Compare Prices
+                    </Typography.Title>
+                    <Typography.Paragraph type="secondary">
+                      Sort flights by fare and departure time.
+                    </Typography.Paragraph>
+                  </div>
+
+                  <div className="rounded-xl bg-white p-6 shadow-sm">
+                    <Typography.Title level={4}>
+                      Manage Bookings
+                    </Typography.Title>
+                    <Typography.Paragraph type="secondary">
+                      View your saved bookings and cancel them.
+                    </Typography.Paragraph>
+                  </div>
+                </div>
+              )}
+            </div>
+          </main>
         )}
 
-        {/* Flight Search */}
-        {bookingStep === "search" && (
-          <FlightSearchForm />
-        )}
-
-        {/* Flight Results */}
-        {bookingStep === "search" && hasSearched && (
-          <FlightResults
-            onSelectFlight={handleSelectFlight}
-          />
-        )}
-
-        {/* Booking Summary */}
         {bookingStep === "summary" && selectedFlight && (
           <BookingSummary
             flight={selectedFlight}
@@ -159,75 +198,20 @@ function App() {
           />
         )}
 
-        {/* Booking Confirmation */}
-        {bookingStep === "confirmation" && (
+        {bookingStep === "confirmation" && lastBookingId && (
           <BookingConfirmation
+            bookingId={lastBookingId}
             onBackHome={handleBackHome}
+            onViewBookings={handleViewBookings}
           />
         )}
 
-        {/* Home Features */}
-        {bookingStep === "search" && !hasSearched && (
-          <section className="mt-16 grid grid-cols-1 gap-6 md:grid-cols-3">
-
-            <div className="rounded-xl bg-white p-6 shadow-sm">
-
-              <Airplane01Icon size={32} color="#2563eb" />
-
-              <h3 className="mt-4 font-bold">
-                Easy Flight Booking
-              </h3>
-
-              <p className="mt-2 text-sm text-slate-500">
-                Find and compare flights easily.
-              </p>
-
-            </div>
-
-            <div className="rounded-xl bg-white p-6 shadow-sm">
-
-              <Location01Icon size={32} color="#2563eb" />
-
-              <h3 className="mt-4 font-bold">
-                Explore Destinations
-              </h3>
-
-              <p className="mt-2 text-sm text-slate-500">
-                Discover beautiful places around the world.
-              </p>
-
-            </div>
-
-            <div className="rounded-xl bg-white p-6 shadow-sm">
-
-              <UserGroupIcon size={32} color="#2563eb" />
-
-              <h3 className="mt-4 font-bold">
-                Flexible Travelers
-              </h3>
-
-              <p className="mt-2 text-sm text-slate-500">
-                Plan trips for yourself and your family.
-              </p>
-
-            </div>
-
-          </section>
+        {bookingStep === "bookings" && (
+          <MyBookings onBackHome={handleBackHome} />
         )}
-
-        {/* Footer */}
-        <footer className="mt-20 border-t border-slate-200 py-8 text-center">
-
-          <p className="text-sm text-slate-500">
-            © 2026 BookMyTrip. All rights reserved.
-          </p>
-
-        </footer>
-
-      </main>
-
-    </div>
+      </Content>
+    </Layout>
   );
-}
+};
 
 export default App;

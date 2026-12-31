@@ -1,68 +1,56 @@
 
-import { Button, Card } from "antd";
-
-import {
-  CheckmarkCircle02Icon,
-  Airplane01Icon,
-} from "hugeicons-react";
+import { Button, Card, Result, Typography } from "antd";
 
 interface BookingConfirmationProps {
+  bookingId: string;
   onBackHome: () => void;
+  onViewBookings: () => void;
 }
 
-function BookingConfirmation({
+const BookingConfirmation = ({
+  bookingId,
   onBackHome,
-}: BookingConfirmationProps) {
+  onViewBookings,
+}: BookingConfirmationProps) => {
   return (
-    <div className="mx-auto mt-16 max-w-xl">
+    <div className="mx-auto max-w-2xl px-4 py-12">
+      <Card className="rounded-2xl shadow-sm">
+        <Result
+          status="success"
+          title="Booking Saved Successfully!"
+          subTitle="Your demo booking has been saved to My Bookings."
+        />
 
-      <Card className="text-center shadow-sm">
+        <div className="rounded-lg bg-gray-50 p-5 text-center">
+          <Typography.Text type="secondary">
+            Your Booking ID
+          </Typography.Text>
 
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600">
-          <CheckmarkCircle02Icon size={36} />
+          <Typography.Title level={3} className="!mb-0">
+            {bookingId}
+          </Typography.Title>
         </div>
 
-        <h2 className="mt-5 text-2xl font-bold text-slate-900">
-          Booking Details Reviewed!
-        </h2>
-
-        <p className="mt-3 text-sm leading-6 text-slate-500">
-          Your flight selection and booking details have been
-          successfully reviewed. This is a demo flow;
-          no actual ticket has been booked.
-        </p>
-
-        <div className="my-6 rounded-xl bg-blue-50 p-4">
-
-          <Airplane01Icon
-            size={28}
-            color="#2563eb"
-            className="mx-auto"
-          />
-
-          <p className="mt-2 text-sm font-semibold text-blue-700">
-            BookMyTrip
-          </p>
-
-          <p className="mt-1 text-xs text-blue-500">
-            Demo booking workflow
-          </p>
-
-        </div>
-
-        <Button
-          type="primary"
-          size="large"
-          block
-          onClick={onBackHome}
+        <Typography.Paragraph
+          type="secondary"
+          className="mt-5 text-center"
         >
-          Back to Home
-        </Button>
+          This is a frontend demonstration. No real airline ticket
+          has been issued and no payment has been processed.
+        </Typography.Paragraph>
 
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Button type="primary" onClick={onViewBookings}>
+            View My Bookings
+          </Button>
+
+          <Button onClick={onBackHome}>
+            Back to Home
+          </Button>
+        </div>
       </Card>
-
     </div>
   );
-}
+};
 
 export default BookingConfirmation;
